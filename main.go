@@ -18,24 +18,23 @@ func generateRandomElements(size int) []int {
 		return nil
 	}
 
-	src := rand.NewSource(time.Now().Unix())
-
 	s := make([]int, size)
 
+	src := rand.New(rand.NewSource(time.Now().UnixNano()))
+
 	for i := range size {
-		randomNumber := src.Int63()
-		s[i] = int(randomNumber)
+		s[i] = src.Int()
 	}
 	return s
 }
 
 // maximum returns the maximum number of elements.
 func maximum(data []int) int {
-	if len(data) == 0 || data == nil {
+	if len(data) == 0 {
 		return 0
 	}
-	var max int
-	for _, v := range data {
+	max := data[0]
+	for _, v := range data[1:] {
 		if v > max {
 			max = v
 		}
@@ -43,44 +42,41 @@ func maximum(data []int) int {
 	return max
 }
 
-// maxChunks returns the maximum number of elements in a chunks.
 func maxChunks(data []int) int {
-	if len(data) == 0 || data == nil {
+	if len(data) == 0 {
 		return 0
 	}
-	chunkSize := len(data) / CHUNKS
-	maxValues := make([]int, CHUNKS)
+
+	chunkSize := (len(data) + CHUNKS - 1) / CHUNKS
+	maxValues := make([]int, 0, CHUNKS)
 
 	var wg sync.WaitGroup
-	wg.Add(CHUNKS)
+	var mu sync.Mutex
 
-	for i := range CHUNKS {
-		start := i * chunkSize
-		end := start + chunkSize
-		if i == CHUNKS-1 {
+	for i := 0; i < len(data); i += chunkSize {
+		end := i + chunkSize
+		if end > len(data) {
 			end = len(data)
 		}
 
-		go func(i, start, end int) {
+		chunk := data[i:end]
+
+		wg.Add(1)
+		go func(c []int) {
 			defer wg.Done()
-			max := data[start]
-			for _, v := range data[start:end] {
-				if v > max {
-					max = v
-				}
-			}
-			maxValues[i] = max
-		}(i, start, end)
+
+			max := maximum(c)
+
+			mu.Lock()
+			maxValues = append(maxValues, max)
+			mu.Unlock()
+		}(chunk)
 	}
 
 	wg.Wait()
 
-	finalMax := maxValues[0]
-	for _, v := range maxValues[1:] {
-		if v > finalMax {
-			finalMax = v
-		}
-	}
+	finalMax := maximum(maxValues)
+
 	return finalMax
 }
 
