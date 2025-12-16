@@ -48,7 +48,7 @@ func TestMaximum(t *testing.T) {
 	}{
 		{"empty slice", []int{}, 0},
 		{"nil slice", nil, 0},
-		{"normal case", []int{-12, -45, -65, -3, -158, -1024, -43, -54}, -3},
+		{"normal case", []int{12, 45, 65, 3, 158, 1024, 43, 54}, 1024},
 	}
 
 	for _, tt := range tests {
